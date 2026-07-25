@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Match the Student to the Support</title>
+<style>
+/* ── Reset & tokens ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#2563eb;--blue-d:#1d4ed8;--blue-l:#dbeafe;--blue-m:#93c5fd;
+  --green:#16a34a;--green-l:#dcfce7;
+  --amber:#d97706;--amber-l:#fef3c7;
+  --red:#dc2626;--red-l:#fee2e2;
+  --purple:#7c3aed;--purple-l:#ede9fe;
+  --teal:#0d9488;--teal-l:#ccfbf1;
+  --orange:#ea580c;--orange-l:#ffedd5;
+  --indigo:#4338ca;--indigo-l:#e0e7ff;
+  --g50:#f9fafb;--g100:#f3f4f6;--g200:#e5e7eb;
+  --g400:#9ca3af;--g600:#4b5563;--g700:#374151;--g900:#111827;
+  --radius:12px;
+  --fs:1rem; /* controlled by font-size toggle */
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  background:var(--g100);color:var(--g900);min-height:100vh;font-size:var(--fs)}
+body.fs-large{--fs:1.1rem}
+body.fs-xlarge{--fs:1.22rem}
+
+/* ── Skip link ── */
+.skip-link{position:absolute;left:-9999px;top:4px;padding:8px 16px;background:var(--blue);
+  color:#fff;border-radius:6px;font-weight:700;z-index:999;text-decoration:none}
+.skip-link:focus{left:8px}
+
+/* ── Header ── */
+.app-header{background:var(--blue);color:#fff;padding:16px 20px;
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.app-header h1{font-size:1.15em;font-weight:700;letter-spacing:-.02em;flex:1;min-width:180px}
+.app-header .sub{font-size:.8em;opacity:.85;margin-top:2px}
+
+.font-toggle{display:flex;gap:4px;align-items:center}
+.font-toggle button{background:rgba(255,255,255,.2);border:none;color:#fff;
+  border-radius:6px;padding:4px 9px;cursor:pointer;font-weight:700;font-family:inherit;
+  transition:background .15s}
+.font-toggle button:hover{background:rgba(255,255,255,.35)}
+.font-toggle button[aria-pressed="true"]{background:rgba(255,255,255,.45);outline:2px solid #fff}
+.font-toggle label{font-size:.75em;opacity:.8;margin-right:2px}
+
+/* ── Progress ── */
+.progress-bar-wrap{background:#fff;border-bottom:1px solid var(--g200);
+  padding:8px 20px;display:flex;align-items:center;gap:12px}
+.progress-track{flex:1;height:8px;background:var(--g200);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:var(--blue);border-radius:99px;transition:width .4s ease}
+.progress-label{font-size:.8em;color:var(--g600);white-space:nowrap;min-width:70px;text-align:right}
+
+/* ── Screens ── */
+.screen{display:none}
+.screen.active{display:block}
+
+/* ── Shared card shell ── */
+.page-wrap{max-width:740px;margin:28px auto;padding:0 16px 48px}
+.card{background:#fff;border-radius:var(--radius);box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden;margin-bottom:18px}
+
+/* ── Teacher setup ── */
+.setup-header{background:var(--g700);color:#fff;padding:20px 24px}
+.setup-header .badge{display:inline-block;background:rgba(255,255,255,.2);
+  font-size:.72em;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
+  padding:3px 9px;border-radius:6px;margin-bottom:8px}
+.setup-header h2{font-size:1.1em;font-weight:700}
+.setup-header p{font-size:.875em;opacity:.85;margin-top:4px;line-height:1.5}
+
+.setup-body{padding:20px 24px}
+.setup-body>p{font-size:.875em;color:var(--g600);margin-bottom:14px;line-height:1.5}
+
+.scenario-select-grid{display:grid;gap:10px}
+.sc-check-item{border:2px solid var(--g200);border-radius:10px;padding:12px 14px;
+  display:flex;align-items:flex-start;gap:12px;cursor:pointer;transition:border-color .15s,background .15s}
+.sc-check-item:hover{border-color:var(--blue-m);background:var(--blue-l)}
+.sc-check-item input[type=checkbox]{width:20px;height:20px;cursor:pointer;
+  accent-color:var(--blue);margin-top:1px;flex-shrink:0}
+.sc-check-item .sc-icon{width:36px;height:36px;border-radius:8px;display:flex;
+  align-items:center;justify-content:center;font-size:1.2em;flex-shrink:0}
+.sc-check-item .sc-label{flex:1}
+.sc-check-item .sc-label strong{display:block;font-size:.9em;color:var(--g900)}
+.sc-check-item .sc-label span{font-size:.8em;color:var(--g600);line-height:1.4}
+.sc-check-item.checked{border-color:var(--blue);background:var(--blue-l)}
+
+.quick-btns{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.quick-btn{background:var(--g100);border:1.5px solid var(--g200);color:var(--g700);
+  font-size:.8em;font-weight:600;padding:5px 12px;border-radius:6px;cursor:pointer;
+  font-family:inherit;transition:background .15s}
+.quick-btn:hover{background:var(--g200)}
+
+.setup-error{background:var(--red-l);color:var(--red);font-size:.85em;padding:10px 14px;
+  border-radius:8px;border-left:4px solid var(--red);margin-top:12px;display:none}
+.setup-error.show{display:block}
+
+.setup-footer{padding:16px 24px;border-top:1px solid var(--g200);
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.setup-footer .hint{font-size:.8em;color:var(--g400)}
+
+/* ── Group names ── */
+.names-header{background:var(--blue);color:#fff;padding:20px 24px}
+.names-header h2{font-size:1.1em;font-weight:700}
+.names-header p{font-size:.875em;opacity:.88;margin-top:4px;line-height:1.5}
+.names-body{padding:22px 24px}
+.names-body .hint{font-size:.85em;color:var(--g600);margin-bottom:16px;line-height:1.5}
+.name-inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.name-field label{display:block;font-size:.8em;font-weight:600;color:var(--g600);
+  margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+.name-field input{width:100%;border:1.5px solid var(--g200);border-radius:8px;
+  padding:9px 12px;font-size:.9em;font-family:inherit;color:var(--g900);transition:border-color .2s}
+.name-field input:focus{outline:none;border-color:var(--blue);
+  box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.names-footer{padding:0 24px 24px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.names-footer .back-link{font-size:.85em;color:var(--g600);cursor:pointer;
+  background:none;border:none;font-family:inherit;text-decoration:underline}
+.names-footer .back-link:hover{color:var(--blue)}
+
+/* ── Dot nav ── */
+.dot-nav{display:flex;gap:8px;justify-content:center;margin-bottom:14px;flex-wrap:wrap}
+.dot{width:34px;height:34px;border-radius:50%;background:var(--g200);
+  font-size:.8em;font-weight:700;color:var(--g600);display:flex;align-items:center;
+  justify-content:center;cursor:pointer;border:2px solid transparent;transition:all .15s}
+.dot:hover{border-color:var(--blue);color:var(--blue)}
+.dot.current{background:var(--blue);color:#fff}
+.dot.done{background:var(--green);color:#fff}
+.dot.done::after{content:'✓';font-size:.7em}
+.dot.done span{display:none}
+.dot.skipped{background:var(--g400);color:#fff}
+.dot.skipped::after{content:'–';font-size:.85em}
+.dot.skipped span{display:none}
+
+/* ── Scenario card ── */
+.scenario-header{color:#fff;padding:18px 20px;display:flex;align-items:flex-start;gap:14px}
+.scenario-icon{width:52px;height:52px;border-radius:12px;display:flex;align-items:center;
+  justify-content:center;font-size:1.6em;flex-shrink:0;background:rgba(255,255,255,.22)}
+.scenario-meta{flex:1}
+.scenario-badge{display:inline-block;background:rgba(255,255,255,.25);font-size:.72em;
+  font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:3px 9px;
+  border-radius:6px;margin-bottom:6px}
+.scenario-title{font-size:1.05em;font-weight:700;line-height:1.3}
+.scenario-story{font-size:.875em;opacity:.92;margin-top:5px;line-height:1.55}
+
+/* ── Questions ── */
+.scenario-body{padding:20px 22px}
+.question{margin-bottom:22px}
+.question-label{display:flex;align-items:flex-start;gap:8px;margin-bottom:5px}
+.q-num{display:inline-flex;align-items:center;justify-content:center;
+  width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;
+  font-size:.75em;font-weight:700;flex-shrink:0;margin-top:1px}
+.q-text{font-weight:600;font-size:.9em;color:var(--g700);line-height:1.4}
+.q-hint{font-size:.8em;color:var(--g400);margin-top:1px;line-height:1.4}
+
+.question textarea,.question input[type=text]{
+  width:100%;border:1.5px solid var(--g200);border-radius:8px;padding:10px 12px;
+  font-size:.9em;font-family:inherit;color:var(--g900);transition:border-color .2s;
+  resize:vertical}
+.question textarea{min-height:74px}
+.question textarea:focus,.question input[type=text]:focus{
+  outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.question textarea.has-error,.question input.has-error{border-color:var(--red)}
+.err-msg{font-size:.8em;color:var(--red);margin-top:4px;display:none}
+.err-msg.show{display:block}
+
+/* Q2 radio group */
+.radio-group{display:grid;gap:8px;margin-top:2px}
+.radio-option{display:flex;align-items:flex-start;gap:10px;border:1.5px solid var(--g200);
+  border-radius:8px;padding:10px 12px;cursor:pointer;transition:border-color .15s,background .15s}
+.radio-option:hover{border-color:var(--blue-m);background:var(--blue-l)}
+.radio-option input[type=radio]{width:18px;height:18px;cursor:pointer;
+  accent-color:var(--blue);flex-shrink:0;margin-top:1px}
+.radio-option .ro-text{font-size:.88em;color:var(--g700);line-height:1.4}
+.radio-option.selected{border-color:var(--blue);background:var(--blue-l)}
+.radio-option.correct-reveal{border-color:var(--green);background:var(--green-l)}
+.radio-option.wrong-reveal{border-color:var(--red);background:var(--red-l);opacity:.7}
+
+/* ── Feedback ── */
+.feedback-box{display:none;border-radius:10px;padding:14px 16px;margin-top:8px;
+  font-size:.875em;line-height:1.6}
+.feedback-box.show{display:block}
+.feedback-box.good{background:var(--green-l);border-left:4px solid var(--green)}
+.feedback-box.info{background:var(--blue-l);border-left:4px solid var(--blue)}
+.feedback-box.warn{background:var(--amber-l);border-left:4px solid var(--amber)}
+.fb-title{font-weight:700;margin-bottom:3px}
+.feedback-box.good .fb-title{color:var(--green)}
+.feedback-box.info .fb-title{color:var(--blue)}
+.feedback-box.warn .fb-title{color:var(--amber)}
+.model-block{margin-top:8px;padding-top:8px;border-top:1px solid rgba(0,0,0,.08);
+  color:var(--g700);display:none}
+.model-block.show{display:block}
+.model-block strong{color:var(--g900)}
+
+/* ── Scenario actions ── */
+.scenario-actions{padding:0 22px 22px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border-radius:8px;
+  font-size:.9em;font-weight:600;cursor:pointer;border:none;font-family:inherit;
+  transition:background .15s,transform .1s;text-decoration:none}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-primary:hover{background:var(--blue-d)}
+.btn-secondary{background:var(--g100);color:var(--g700);border:1.5px solid var(--g200)}
+.btn-secondary:hover{background:var(--g200)}
+.btn-green{background:var(--green);color:#fff}
+.btn-green:hover{background:#15803d}
+.btn-outline{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
+.btn-outline:hover{background:var(--blue-l)}
+.btn-sm{padding:7px 14px;font-size:.82em}
+
+/* ── Summary ── */
+.summary-top{background:var(--green);color:#fff;padding:24px;text-align:center}
+.summary-top h2{font-size:1.3em;font-weight:700}
+.summary-top p{margin-top:5px;opacity:.9;font-size:.9em}
+.score-ring{width:88px;height:88px;border-radius:50%;
+  background:rgba(255,255,255,.18);border:4px solid rgba(255,255,255,.4);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  margin:14px auto 0}
+.score-ring .num{font-size:2rem;font-weight:800;line-height:1}
+.score-ring .lbl{font-size:.7em;opacity:.85}
+.summary-group-name{margin-top:10px;font-size:.85em;opacity:.85}
+
+.summary-body{padding:20px 24px}
+.summary-sc{margin-bottom:24px;padding-bottom:24px;border-bottom:1px solid var(--g200)}
+.summary-sc:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.summary-sc-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.summary-sc-head .icon{width:32px;height:32px;border-radius:8px;display:flex;
+  align-items:center;justify-content:center;font-size:1em;flex-shrink:0}
+.summary-sc-head h3{font-size:.9em;color:var(--blue);font-weight:700}
+.sqa{margin-bottom:7px}
+.sqa .sq{font-size:.75em;font-weight:600;color:var(--g600);text-transform:uppercase;letter-spacing:.04em}
+.sqa .sa{font-size:.875em;color:var(--g900);margin-top:2px}
+.sqa .sm{font-size:.78em;color:var(--green);margin-top:2px}
+
+.save-row{display:flex;gap:10px;flex-wrap:wrap;padding:16px 24px;
+  border-top:1px solid var(--g200);align-items:center}
+.save-row .hint{font-size:.78em;color:var(--g400);margin-left:auto}
+
+/* ── Print ── */
+@media print{
+  body{background:#fff}
+  .app-header{background:#1e40af!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .progress-bar-wrap,.dot-nav,.scenario-actions,.save-row,.font-toggle{display:none!important}
+  .screen{display:block!important}
+  #screen-setup,#screen-names,#screen-scenario{display:none!important}
+  #screen-summary{display:block!important}
+  .summary-top{background:#16a34a!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .card{box-shadow:none;border:1px solid #e5e7eb}
+  .scenario-header{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+/* ── Responsive ── */
+@media(max-width:500px){
+  .name-inputs{grid-template-columns:1fr}
+  .app-header h1{font-size:1em}
+}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<!-- ════════ HEADER ════════ -->
+<header class="app-header" role="banner">
+  <div style="flex:1">
+    <div style="font-size:.75em;opacity:.75;margin-bottom:2px">Post-Secondary Transition Workshop</div>
+    <h1>Match the Student to the Support</h1>
+  </div>
+  <div class="font-toggle" role="group" aria-label="Text size">
+    <span class="font-toggle label" aria-hidden="true">Text:</span>
+    <button id="fs-sm"  onclick="setFont('sm')"  aria-pressed="true"  title="Normal text size">A</button>
+    <button id="fs-lg"  onclick="setFont('lg')"  aria-pressed="false" title="Large text size" style="font-size:1.1em">A</button>
+    <button id="fs-xl"  onclick="setFont('xl')"  aria-pressed="false" title="Extra-large text size" style="font-size:1.25em">A</button>
+  </div>
+</header>
+
+<!-- Progress (hidden until activity starts) -->
+<div class="progress-bar-wrap" id="progress-bar-wrap" style="display:none" role="progressbar"
+  aria-label="Activity progress" aria-valuenow="0" aria-valuemin="0" aria-valuemax="7">
+  <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  <div class="progress-label" id="progress-label" aria-hidden="true">0 of 0</div>
+</div>
+
+<main id="main-content">
+
+<!-- ════════════════════════════════════════
+     SCREEN 1 — GROUP NAMES
+════════════════════════════════════════ -->
+<div class="screen active" id="screen-names">
+<div class="page-wrap">
+<div class="card">
+  <div class="names-header">
+    <h2>Who's in Your Group?</h2>
+    <p>You'll work through 5 scenarios together. For each one, discuss the questions as a group — one person types the agreed answer. You can skip any scenario and come back to it.</p>
+  </div>
+  <div class="names-body">
+    <p class="hint">Enter your names so they appear on your results sheet. You can leave these blank if you prefer.</p>
+    <div class="name-inputs" role="group" aria-label="Group member names">
+      <div class="name-field">
+        <label for="name1">Group Member 1</label>
+        <input type="text" id="name1" autocomplete="off" placeholder="First name or nickname">
+      </div>
+      <div class="name-field">
+        <label for="name2">Group Member 2</label>
+        <input type="text" id="name2" autocomplete="off" placeholder="First name or nickname">
+      </div>
+      <div class="name-field">
+        <label for="name3">Group Member 3 (optional)</label>
+        <input type="text" id="name3" autocomplete="off" placeholder="First name or nickname">
+      </div>
+      <div class="name-field">
+        <label for="name4">Group Member 4 (optional)</label>
+        <input type="text" id="name4" autocomplete="off" placeholder="First name or nickname">
+      </div>
+    </div>
+  </div>
+  <div class="names-footer">
+    <button class="btn btn-primary" onclick="beginScenarios()">Start Activity →</button>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════
+     SCREEN 3 — SCENARIO ACTIVITY
+════════════════════════════════════════ -->
+<div class="screen" id="screen-scenario">
+<div class="page-wrap">
+
+  <nav class="dot-nav" id="dot-nav" aria-label="Scenario navigation"></nav>
+
+  <div class="card" id="scenario-card">
+
+    <!-- Dynamic header injected by JS -->
+    <div class="scenario-header" id="sc-header" role="region" aria-live="polite">
+      <div class="scenario-icon" id="sc-icon" aria-hidden="true"></div>
+      <div class="scenario-meta">
+        <div class="scenario-badge" id="sc-badge"></div>
+        <div class="scenario-title" id="sc-title"></div>
+        <div class="scenario-story" id="sc-story"></div>
+      </div>
+    </div>
+
+    <div class="scenario-body">
+
+      <!-- Q1 -->
+      <div class="question">
+        <div class="question-label">
+          <span class="q-num" aria-hidden="true">1</span>
+          <div>
+            <label class="q-text" for="q1">What does this student need?</label>
+            <div class="q-hint" id="q1-hint">Think about the situation — what kind of support or information are they missing?</div>
+          </div>
+        </div>
+        <textarea id="q1" aria-describedby="q1-hint q1-err"
+          placeholder="This student needs help with… (describe the situation in your own words)"></textarea>
+        <div class="err-msg" id="q1-err" role="alert">Please write something here before checking answers.</div>
+        <div class="feedback-box info" id="q1-fb" role="region" aria-label="Feedback for question 1" aria-live="polite">
+          <div class="fb-title">Here's a fuller picture:</div>
+          <div id="q1-fb-body"></div>
+          <div class="model-block" id="q1-model"></div>
+        </div>
+      </div>
+
+      <!-- Q2 — Multiple choice -->
+      <div class="question" id="q2-wrap">
+        <div class="question-label">
+          <span class="q-num" aria-hidden="true">2</span>
+          <div>
+            <div class="q-text" id="q2-legend">Who should this student contact <em>first</em>?</div>
+            <div class="q-hint" id="q2-hint">Choose the best starting point — not all contacts are wrong, but one is the clearest first step.</div>
+          </div>
+        </div>
+        <fieldset style="border:none;padding:0" aria-describedby="q2-legend q2-hint q2-err" id="q2-fieldset">
+          <legend class="sr-only">Who should this student contact first?</legend>
+          <div class="radio-group" id="q2-radios" role="radiogroup"></div>
+        </fieldset>
+        <div class="err-msg" id="q2-err" role="alert">Please choose an option before checking answers.</div>
+        <div class="feedback-box" id="q2-fb" role="region" aria-label="Feedback for question 2" aria-live="polite">
+          <div class="fb-title" id="q2-fb-title"></div>
+          <div id="q2-fb-body"></div>
+        </div>
+      </div>
+
+      <!-- Q3 -->
+      <div class="question">
+        <div class="question-label">
+          <span class="q-num" aria-hidden="true">3</span>
+          <div>
+            <label class="q-text" for="q3">What could the student actually say?</label>
+            <div class="q-hint" id="q3-hint">Write one or two sentences the student could use when they reach out.</div>
+          </div>
+        </div>
+        <textarea id="q3" aria-describedby="q3-hint q3-err"
+          placeholder="The student could say: 'I need help with… Can you…?'"></textarea>
+        <div class="err-msg" id="q3-err" role="alert">Please write something here before checking answers.</div>
+        <div class="feedback-box info" id="q3-fb" role="region" aria-label="Feedback for question 3" aria-live="polite">
+          <div class="fb-title">Here's an example script:</div>
+          <div id="q3-fb-body"></div>
+          <div class="model-block" id="q3-model"></div>
+        </div>
+      </div>
+
+      <!-- Q4 -->
+      <div class="question">
+        <div class="question-label">
+          <span class="q-num" aria-hidden="true">4</span>
+          <div>
+            <label class="q-text" for="q4">Who else might help if the first person cannot?</label>
+            <div class="q-hint" id="q4-hint">Think of a backup — another person, office, or community resource.</div>
+          </div>
+        </div>
+        <textarea id="q4" rows="2" aria-describedby="q4-hint q4-err"
+          placeholder="Another person or resource who could help is…"></textarea>
+        <div class="err-msg" id="q4-err" role="alert">Please write something here before checking answers.</div>
+        <div class="feedback-box info" id="q4-fb" role="region" aria-label="Feedback for question 4" aria-live="polite">
+          <div class="fb-title">Other great options:</div>
+          <div id="q4-fb-body"></div>
+          <div class="model-block" id="q4-model"></div>
+        </div>
+      </div>
+
+    </div><!-- /scenario-body -->
+
+    <div class="scenario-actions">
+      <button class="btn btn-primary" id="btn-check" onclick="checkAnswers()">Check My Answers</button>
+      <button class="btn btn-green"   id="btn-next"   onclick="nextScenario()" style="display:none">Next Scenario →</button>
+      <button class="btn btn-green"   id="btn-finish" onclick="showSummary()"  style="display:none">See My Results ✓</button>
+      <button class="btn btn-secondary btn-sm" id="btn-reveal" onclick="revealAll()" style="display:none">Show All Model Answers</button>
+      <button class="btn btn-secondary btn-sm" id="btn-skip"   onclick="skipScenario()" style="margin-left:auto">Skip →</button>
+    </div>
+
+  </div><!-- /card -->
+</div>
+</div>
+
+<!-- ════════════════════════════════════════
+     SCREEN 4 — SUMMARY
+════════════════════════════════════════ -->
+<div class="screen" id="screen-summary">
+<div class="page-wrap">
+<div class="card">
+  <div class="summary-top">
+    <h2>Activity Complete!</h2>
+    <p>Here's a summary of your group's responses.</p>
+    <div class="score-ring" aria-label="Score display">
+      <div class="num" id="score-num">0</div>
+      <div class="lbl">out of <span id="score-total">0</span></div>
+    </div>
+    <p style="margin-top:8px;font-size:.8em;opacity:.75">(Q2 — Who to contact first)</p>
+    <p id="score-msg" style="margin-top:6px;font-size:.875em"></p>
+    <div class="summary-group-name" id="summary-group-name"></div>
+  </div>
+
+  <div class="summary-body" id="summary-body"></div>
+
+  <div class="save-row">
+    <button class="btn btn-primary" id="btn-pdf"  onclick="downloadPDF()">📄 Save as PDF</button>
+    <button class="btn btn-outline"  id="btn-jpeg" onclick="downloadJPEG()">🖼 Save as JPEG</button>
+    <button class="btn btn-secondary" onclick="window.print()">🖨 Print</button>
+    <button class="btn btn-secondary" onclick="restartActivity()">↩ Start Over</button>
+    <span class="hint">Nothing is sent anywhere — files save to your device.</span>
+  </div>
+</div>
+</div>
+</div>
+
+</main>
+
+<!-- Screen-reader-only utility class -->
+<style>.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style>
+
+<script>
+// ════════════════════════════════════════
+//  DATA
+// ════════════════════════════════════════
+const ALL_SCENARIOS = [
+  {
+    id:1, emoji:'✏️', color:'#2563eb', bg:'#dbeafe',
+    title:'Jordan — Missing Work',
+    story:'Jordan has fallen behind in algebra and does not understand two assignments.',
+    choices:[
+      {text:'Algebra teacher',correct:true},
+      {text:'School counselor',correct:false},
+      {text:'Tutor or homework help center',correct:false},
+      {text:'Parent or guardian',correct:false}
+    ],
+    bestContact:'Algebra teacher',
+    q1model:'Jordan needs academic help — both catching up on missed assignments and understanding the material. This is a content and completion issue.',
+    q3model:'"I\'m behind on two assignments and I\'m confused about the material. Could we meet before or after school, or can you point me to extra help?"',
+    q4model:'A tutor, after-school help session, peer study group, or online resource like Khan Academy.'
+  },
+  {
+    id:2, emoji:'🎓', color:'#7c3aed', bg:'#ede9fe',
+    title:'Mia — Dual Enrollment',
+    story:'Mia wants to take a community college course next year but does not know whether it will fit into her high school plan.',
+    choices:[
+      {text:'School counselor',correct:true},
+      {text:'Subject-area teacher',correct:false},
+      {text:'Community college admissions office (directly, without help navigating)',correct:false},
+      {text:'Parent or guardian',correct:false}
+    ],
+    bestContact:'School counselor, then the community college\'s dual enrollment office',
+    q1model:'Mia needs help understanding how dual enrollment works and whether it fits her graduation requirements and schedule.',
+    q3model:'"I\'m interested in taking a college course next year. Can we look at my graduation plan together and talk about what steps I need to take?"',
+    q4model:'The community college\'s dual enrollment or admissions office, or a college and career advisor at school.'
+  },
+  {
+    id:3, emoji:'💼', color:'#16a34a', bg:'#dcfce7',
+    title:'Eli — Finding a Job',
+    story:'Eli wants a summer job but has never written a résumé or completed an application.',
+    choices:[
+      {text:'College and career staff or workforce agency',correct:true},
+      {text:'School counselor',correct:false},
+      {text:'Subject-area teacher',correct:false},
+      {text:'Parent or guardian',correct:false}
+    ],
+    bestContact:'College and career staff or local workforce agency',
+    q1model:'Eli needs practical job-readiness support: how to write a résumé, fill out an application, and find job leads.',
+    q3model:'"I want to find a summer job but I\'ve never made a résumé. Can you help me get started or show me where to go for help?"',
+    q4model:'A local workforce development agency, public library job programs, or school-sponsored career resources.'
+  },
+  {
+    id:4, emoji:'📋', color:'#ea580c', bg:'#ffedd5',
+    title:'Avery — Support in Class',
+    story:'Avery has an accommodation but is not receiving it in one class.',
+    choices:[
+      {text:'Classroom teacher and special education case manager',correct:true},
+      {text:'School counselor',correct:false},
+      {text:'Principal',correct:false},
+      {text:'Parent or guardian',correct:false}
+    ],
+    bestContact:'Classroom teacher and special education case manager',
+    q1model:'Avery needs to make sure a documented accommodation is actually being provided — this is both a support issue and a student-rights issue.',
+    q3model:'"I have an accommodation in my IEP/504 plan, but I\'m not receiving it in this class. Can we talk about how to make that happen?"',
+    q4model:'A special education coordinator, school administrator, parent or guardian, or disability services advocate.'
+  },
+  {
+    id:5, emoji:'💛', color:'#0d9488', bg:'#ccfbf1',
+    title:'Sam — Feeling Overwhelmed',
+    story:'Sam is having trouble concentrating because of something happening outside school.',
+    choices:[
+      {text:'School counselor or social worker',correct:true},
+      {text:'Subject-area teacher',correct:false},
+      {text:'Principal',correct:false},
+      {text:'School librarian',correct:false}
+    ],
+    bestContact:'School counselor, social worker, wellness staff, or another trusted adult',
+    q1model:'Sam needs emotional support and possibly connection to resources. This is a social-emotional and mental wellness need.',
+    q3model:'"I\'m going through something hard outside of school and it\'s affecting my focus. I\'m not sure what to do — can we talk, or can you point me to someone who can help?"',
+    q4model:'A school psychologist, community mental health center, trusted teacher, or family member.'
+  },
+  {
+    id:6, emoji:'🚗', color:'#d97706', bg:'#fef3c7',
+    title:'Noah — Driver\'s License & Transportation',
+    story:'Noah wants to learn to drive but needs help understanding the process and finding transportation resources.',
+    choices:[
+      {text:'A trusted adult or supervising teacher, then a community program',correct:true},
+      {text:'The DMV directly (without help navigating the process)',correct:false},
+      {text:'School counselor',correct:false},
+      {text:'Subject-area teacher',correct:false}
+    ],
+    bestContact:'Trusted adult or supervising teacher, then a community driver\'s education program',
+    q1model:'Noah needs guidance navigating the driver\'s license process and finding transportation options — combining personal goal-setting with community resource navigation.',
+    q3model:'"I want to get my driver\'s license but I don\'t know where to start. Can you help me find out what I need to do and if there are any programs that can help?"',
+    q4model:'A driver\'s education program, the DMV website with a guide, or a community organization offering free or low-cost driver\'s ed.'
+  },
+  {
+    id:7, emoji:'📚', color:'#4338ca', bg:'#e0e7ff',
+    title:'Lena — Graduation Requirements',
+    story:'Lena does not know whether she is taking the courses she will need in high school.',
+    choices:[
+      {text:'School counselor',correct:true},
+      {text:'Subject-area teacher',correct:false},
+      {text:'Principal',correct:false},
+      {text:'College admissions office',correct:false}
+    ],
+    bestContact:'School counselor',
+    q1model:'Lena needs a clear picture of her graduation requirements and confirmation that her current schedule is on track.',
+    q3model:'"Can we review my transcript together and make sure I\'m taking the right courses to graduate on time and be ready for what I want to do after high school?"',
+    q4model:'A college and career advisor, school registrar, or parent/guardian who can review requirements with her.'
+  }
+];
+
+// ════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════
+const FIXED_SCENARIOS = [0,2,4,5,6]; // Jordan, Eli, Sam, Noah, Lena
+let activeQueue  = [];   // built from FIXED_SCENARIOS on start
+let queueIndex   = 0;    // position within activeQueue
+let answers      = [];   // {q1,q2,q3,q4,correct} per queue position
+let correctCount = 0;
+let groupNames   = [];
+
+// ════════════════════════════════════════
+//  FONT SIZE
+// ════════════════════════════════════════
+function setFont(size){
+  document.body.classList.remove('fs-large','fs-xlarge');
+  if(size==='lg') document.body.classList.add('fs-large');
+  if(size==='xl') document.body.classList.add('fs-xlarge');
+  ['sm','lg','xl'].forEach(s=>{
+    document.getElementById('fs-'+s).setAttribute('aria-pressed', s===size ? 'true':'false');
+  });
+}
+
+
+// ════════════════════════════════════════
+//  GROUP NAMES
+// ════════════════════════════════════════
+function beginScenarios(){
+  groupNames = [1,2,3,4]
+    .map(n=>document.getElementById(`name${n}`).value.trim())
+    .filter(Boolean);
+  activeQueue  = FIXED_SCENARIOS.map(i=>ALL_SCENARIOS[i]);
+  queueIndex   = 0;
+  answers      = new Array(activeQueue.length).fill(null);
+  correctCount = 0;
+
+  document.getElementById('progress-bar-wrap').style.display='flex';
+  document.getElementById('progress-bar-wrap').setAttribute('aria-valuemax', activeQueue.length);
+  showScreen('screen-scenario');
+  buildDots();
+  loadScenario(0);
+}
+
+// ════════════════════════════════════════
+//  SCREENS
+// ════════════════════════════════════════
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ════════════════════════════════════════
+//  DOTS
+// ════════════════════════════════════════
+function buildDots(){
+  const nav = document.getElementById('dot-nav');
+  nav.innerHTML='';
+  activeQueue.forEach((sc,i)=>{
+    const d = document.createElement('button');
+    d.className = 'dot'+(i===0?' current':'');
+    d.id = `dot-${i}`;
+    d.setAttribute('aria-label',`Scenario ${i+1}: ${sc.title}`);
+    d.setAttribute('aria-current', i===0?'true':'false');
+    d.onclick = ()=>jumpTo(i);
+    d.innerHTML = `<span aria-hidden="true">${i+1}</span>`;
+    nav.appendChild(d);
+  });
+}
+
+function updateDots(){
+  activeQueue.forEach((_,i)=>{
+    const d = document.getElementById(`dot-${i}`);
+    if(!d) return;
+    d.className='dot';
+    d.setAttribute('aria-current','false');
+    if(answers[i]?.skipped){ d.classList.add('skipped'); d.innerHTML=''; }
+    else if(answers[i])    { d.classList.add('done');    d.innerHTML=''; }
+    else if(i===queueIndex){ d.classList.add('current'); d.setAttribute('aria-current','true'); d.innerHTML=`<span aria-hidden="true">${i+1}</span>`; }
+    else                   { d.innerHTML=`<span aria-hidden="true">${i+1}</span>`; }
+  });
+}
+
+function updateProgress(){
+  const done = answers.filter(Boolean).length;
+  const pct  = activeQueue.length ? (done/activeQueue.length)*100 : 0;
+  document.getElementById('progress-fill').style.width = pct+'%';
+  document.getElementById('progress-label').textContent = `${done} of ${activeQueue.length}`;
+  document.getElementById('progress-bar-wrap').setAttribute('aria-valuenow', done);
+}
+
+function jumpTo(i){
+  queueIndex=i; loadScenario(i);
+}
+
+// ════════════════════════════════════════
+//  LOAD SCENARIO
+// ════════════════════════════════════════
+function loadScenario(i){
+  const sc = activeQueue[i];
+
+  // header
+  const hdr = document.getElementById('sc-header');
+  hdr.style.background = sc.color;
+  document.getElementById('sc-icon').textContent  = sc.emoji;
+  document.getElementById('sc-badge').textContent = `Scenario ${i+1} of ${activeQueue.length}`;
+  document.getElementById('sc-title').textContent = sc.title;
+  document.getElementById('sc-story').textContent = sc.story;
+
+  // reset text fields
+  ['q1','q3','q4'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.value=''; el.disabled=false; el.classList.remove('has-error');
+  });
+
+  // reset radios
+  buildRadios(sc, i);
+
+  // hide all feedback
+  ['q1-fb','q2-fb','q3-fb','q4-fb'].forEach(id=>{
+    const fb=document.getElementById(id);
+    fb.className='feedback-box'; // removes 'show','good','info','warn'
+  });
+  ['q1-model','q3-model','q4-model'].forEach(id=>{
+    document.getElementById(id).classList.remove('show');
+  });
+  ['q1-err','q2-err','q3-err','q4-err'].forEach(id=>{
+    document.getElementById(id).classList.remove('show');
+  });
+
+  // if already answered or skipped, restore state
+  if(answers[i]?.skipped){
+    // show as skipped — keep fields blank/disabled, show skip nav buttons
+    ['q1','q3','q4'].forEach(id=>{ document.getElementById(id).disabled=true; });
+    document.querySelectorAll('input[name="q2-choice"]').forEach(r=>r.disabled=true);
+    document.getElementById('btn-check').style.display='none';
+    document.getElementById('btn-skip').style.display='none';
+    document.getElementById('btn-reveal').style.display='none';
+    const isLast=i===activeQueue.length-1;
+    document.getElementById('btn-next').style.display   = isLast?'none':'inline-flex';
+    document.getElementById('btn-finish').style.display = isLast?'inline-flex':'none';
+  } else if(answers[i]){
+    const a=answers[i];
+    document.getElementById('q1').value=a.q1;
+    document.getElementById('q3').value=a.q3;
+    document.getElementById('q4').value=a.q4;
+    lockAndReveal(i, a.correct, a.q2idx);
+  } else {
+    document.getElementById('btn-check').style.display='inline-flex';
+    document.getElementById('btn-skip').style.display='inline-flex';
+    document.getElementById('btn-next').style.display='none';
+    document.getElementById('btn-finish').style.display='none';
+    document.getElementById('btn-reveal').style.display='none';
+  }
+
+  updateDots();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function buildRadios(sc, scIdx){
+  const container = document.getElementById('q2-radios');
+  container.innerHTML='';
+  // shuffle choices order per scenario (deterministic, not random, so it's stable on revisit)
+  sc.choices.forEach((ch,ci)=>{
+    const id=`radio-${scIdx}-${ci}`;
+    const wrap=document.createElement('label');
+    wrap.className='radio-option';
+    wrap.id=`radio-wrap-${ci}`;
+    wrap.innerHTML=`
+      <input type="radio" name="q2-choice" id="${id}" value="${ci}"
+        onchange="onRadioChange(this)" aria-describedby="q2-legend">
+      <span class="ro-text" id="${id}-label">${ch.text}</span>`;
+    container.appendChild(wrap);
+  });
+}
+
+function onRadioChange(el){
+  document.querySelectorAll('.radio-option').forEach(w=>w.classList.remove('selected'));
+  el.closest('.radio-option').classList.add('selected');
+  document.getElementById('q2-err').classList.remove('show');
+}
+
+// ════════════════════════════════════════
+//  CHECK ANSWERS
+// ════════════════════════════════════════
+function checkAnswers(){
+  const sc  = activeQueue[queueIndex];
+  const q1  = document.getElementById('q1').value.trim();
+  const q3  = document.getElementById('q3').value.trim();
+  const q4  = document.getElementById('q4').value.trim();
+  const sel = document.querySelector('input[name="q2-choice"]:checked');
+  const q2idx = sel ? parseInt(sel.value) : -1;
+
+  let valid=true;
+  if(!q1){ document.getElementById('q1-err').classList.add('show'); document.getElementById('q1').classList.add('has-error'); valid=false; }
+  else   { document.getElementById('q1-err').classList.remove('show'); document.getElementById('q1').classList.remove('has-error'); }
+  if(q2idx<0){ document.getElementById('q2-err').classList.add('show'); valid=false; }
+  else        { document.getElementById('q2-err').classList.remove('show'); }
+  if(!q3){ document.getElementById('q3-err').classList.add('show'); document.getElementById('q3').classList.add('has-error'); valid=false; }
+  else   { document.getElementById('q3-err').classList.remove('show'); document.getElementById('q3').classList.remove('has-error'); }
+  if(!q4){ document.getElementById('q4-err').classList.add('show'); document.getElementById('q4').classList.add('has-error'); valid=false; }
+  else   { document.getElementById('q4-err').classList.remove('show'); document.getElementById('q4').classList.remove('has-error'); }
+
+  if(!valid) return;
+
+  const correct = sc.choices[q2idx].correct;
+  answers[queueIndex] = { q1, q2idx, q3, q4, correct };
+  if(correct) correctCount++;
+
+  lockAndReveal(queueIndex, correct, q2idx);
+  updateDots();
+  updateProgress();
+}
+
+function lockAndReveal(i, correct, q2idx){
+  const sc = activeQueue[i];
+
+  // disable text fields
+  ['q1','q3','q4'].forEach(id=>{ document.getElementById(id).disabled=true; });
+  // disable radios
+  document.querySelectorAll('input[name="q2-choice"]').forEach(r=>r.disabled=true);
+
+  // colour radio options
+  sc.choices.forEach((ch,ci)=>{
+    const wrap = document.getElementById(`radio-wrap-${ci}`);
+    if(!wrap) return;
+    wrap.classList.remove('selected');
+    if(ch.correct)   wrap.classList.add('correct-reveal');
+    else if(ci===q2idx && !ch.correct) wrap.classList.add('wrong-reveal');
+  });
+
+  // Q1 feedback
+  showFB('q1-fb','info','Here\'s a fuller picture:', '');
+  showModel('q1-model', sc.q1model);
+
+  // Q2 feedback
+  if(correct){
+    showFB('q2-fb','good','✓ Correct!', `<strong>Best first contact:</strong> ${sc.bestContact}`);
+  } else {
+    showFB('q2-fb','warn','Not quite — here\'s the best fit:', `<strong>Best first contact:</strong> ${sc.bestContact}`);
+  }
+
+  // Q3 feedback
+  showFB('q3-fb','info','Here\'s an example script:', '');
+  showModel('q3-model', sc.q3model);
+
+  // Q4 feedback
+  showFB('q4-fb','info','Other great options:', '');
+  showModel('q4-model', sc.q4model);
+
+  // buttons
+  document.getElementById('btn-check').style.display  = 'none';
+  document.getElementById('btn-skip').style.display   = 'none';
+  document.getElementById('btn-reveal').style.display = 'inline-flex';
+  const isLast = queueIndex === activeQueue.length-1;
+  document.getElementById('btn-next').style.display   = isLast ? 'none' : 'inline-flex';
+  document.getElementById('btn-finish').style.display = isLast ? 'inline-flex' : 'none';
+}
+
+function showFB(id, type, title, body){
+  const box=document.getElementById(id);
+  box.className=`feedback-box ${type} show`;
+  box.querySelector('.fb-title').textContent=title;
+  const bodyEl=box.querySelector(`#${id.replace('-fb','-fb-body')}`);
+  if(bodyEl) bodyEl.innerHTML=body;
+}
+function showModel(id, text){
+  const el=document.getElementById(id);
+  if(!el) return;
+  el.innerHTML=`<strong>Model answer:</strong> ${esc(text)}`;
+  el.classList.add('show');
+}
+function revealAll(){
+  ['q1-model','q3-model','q4-model'].forEach(id=>document.getElementById(id).classList.add('show'));
+}
+
+// ════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════
+function nextScenario(){
+  if(queueIndex<activeQueue.length-1){ queueIndex++; loadScenario(queueIndex); }
+}
+
+function skipScenario(){
+  answers[queueIndex] = { skipped:true };
+  updateDots();
+  updateProgress();
+  if(queueIndex<activeQueue.length-1){ queueIndex++; loadScenario(queueIndex); }
+  else showSummary();
+}
+
+// ════════════════════════════════════════
+//  SUMMARY
+// ════════════════════════════════════════
+function showSummary(){
+  showScreen('screen-summary');
+  document.getElementById('progress-bar-wrap').style.display='none';
+
+  const answeredCount = answers.filter(a=>a&&!a.skipped).length;
+  const skippedCount  = answers.filter(a=>a?.skipped).length;
+  document.getElementById('score-num').textContent   = correctCount;
+  document.getElementById('score-total').textContent = answeredCount;
+
+  const pct = answeredCount ? Math.round((correctCount/answeredCount)*100) : 0;
+  let msg = '';
+  if(skippedCount===activeQueue.length) msg='You skipped all scenarios — come back and give them a try!';
+  else if(pct===100) msg='Perfect on question 2 — your group matched every student to the right support!';
+  else if(pct>=60) msg='Great work! Check the model answers below to strengthen any gaps.';
+  else msg='Good effort — review each scenario\'s feedback to build your knowledge.';
+  if(skippedCount>0 && skippedCount<activeQueue.length)
+    msg += ` (${skippedCount} scenario${skippedCount>1?'s':''} skipped)`;
+  document.getElementById('score-msg').textContent=msg;
+
+  if(groupNames.length){
+    document.getElementById('summary-group-name').textContent=
+      'Group: '+groupNames.join(', ');
+  }
+
+  const body=document.getElementById('summary-body');
+  body.innerHTML='';
+  activeQueue.forEach((sc,i)=>{
+    const a = answers[i];
+    const div = document.createElement('div');
+    div.className='summary-sc';
+    if(a?.skipped){
+      div.innerHTML=`
+        <div class="summary-sc-head">
+          <div class="sc-icon" style="background:${sc.bg};color:${sc.color}" aria-hidden="true">${sc.emoji}</div>
+          <h3>${sc.title} &nbsp;<span style="color:var(--g400);font-weight:400;font-size:.85em">— skipped</span></h3>
+        </div>
+        <div style="background:var(--g100);border-radius:8px;padding:12px 14px;font-size:.85em;color:var(--g600)">
+          <strong style="color:var(--g700)">Model answers for reference:</strong><br>
+          <strong>Who to contact first:</strong> ${sc.bestContact}<br>
+          <strong>What to say:</strong> ${sc.q3model}<br>
+          <strong>Backup support:</strong> ${sc.q4model}
+        </div>`;
+    } else {
+      const filled = a||{q1:'',q2idx:-1,q3:'',q4:'',correct:false};
+      const chosenText = filled.q2idx>=0 ? sc.choices[filled.q2idx].text : '—';
+      div.innerHTML=`
+        <div class="summary-sc-head">
+          <div class="sc-icon" style="background:${sc.bg};color:${sc.color}" aria-hidden="true">${sc.emoji}</div>
+          <h3>${sc.title} &nbsp;${filled.correct
+            ? '<span style="color:var(--green)" aria-label="correct">✓</span>'
+            : '<span style="color:var(--amber)" aria-label="review">↩</span>'}</h3>
+        </div>
+        <div class="sqa"><div class="sq">1. What does the student need?</div><div class="sa">${esc(filled.q1)||'—'}</div></div>
+        <div class="sqa"><div class="sq">2. Who to contact first?</div><div class="sa">${esc(chosenText)}</div><div class="sm">✓ Model: ${sc.bestContact}</div></div>
+        <div class="sqa"><div class="sq">3. What could the student say?</div><div class="sa">${esc(filled.q3)||'—'}</div><div class="sm">✓ Model: ${sc.q3model}</div></div>
+        <div class="sqa"><div class="sq">4. Who else might help?</div><div class="sa">${esc(filled.q4)||'—'}</div><div class="sm">✓ Model: ${sc.q4model}</div></div>`;
+    }
+    body.appendChild(div);
+  });
+}
+
+// ════════════════════════════════════════
+//  DOWNLOAD — PDF & JPEG via html2canvas
+// ════════════════════════════════════════
+function filename(ext){
+  const base = groupNames.length ? groupNames[0].replace(/\s+/g,'-') : 'group';
+  return `match-support-${base}.${ext}`;
+}
+
+function setBtnLoading(id, loading, label){
+  const btn=document.getElementById(id);
+  btn.disabled=loading;
+  btn.textContent=loading?'Generating…':label;
+}
+
+async function captureCard(){
+  const card=document.querySelector('#screen-summary .card');
+  return html2canvas(card,{
+    scale:2, useCORS:true, backgroundColor:'#ffffff',
+    logging:false, allowTaint:true
+  });
+}
+
+async function downloadPDF(){
+  if(typeof html2canvas==='undefined'||typeof window.jspdf==='undefined'){
+    alert('PDF library not loaded — please check your internet connection and try again.');
+    return;
+  }
+  setBtnLoading('btn-pdf',true,'📄 Save as PDF');
+  try {
+    const canvas = await captureCard();
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const margin=10;
+    const pdfW=pdf.internal.pageSize.getWidth();
+    const pdfH=pdf.internal.pageSize.getHeight();
+    const contentW=pdfW-2*margin;
+    const contentH=pdfH-2*margin;
+    const imgH=canvas.height*(contentW/canvas.width);
+    const imgData=canvas.toDataURL('image/png');
+
+    let rendered=0;
+    while(rendered<imgH){
+      if(rendered>0) pdf.addPage();
+      pdf.addImage(imgData,'PNG',margin,margin-rendered,contentW,imgH);
+      rendered+=contentH;
+    }
+    pdf.save(filename('pdf'));
+  } catch(e){
+    alert('Could not generate PDF: '+e.message);
+  } finally {
+    setBtnLoading('btn-pdf',false,'📄 Save as PDF');
+  }
+}
+
+async function downloadJPEG(){
+  if(typeof html2canvas==='undefined'){
+    alert('Image library not loaded — please check your internet connection and try again.');
+    return;
+  }
+  setBtnLoading('btn-jpeg',true,'🖼 Save as JPEG');
+  try {
+    const canvas = await captureCard();
+    const link=document.createElement('a');
+    link.download=filename('jpg');
+    link.href=canvas.toDataURL('image/jpeg',0.92);
+    link.click();
+  } catch(e){
+    alert('Could not generate image: '+e.message);
+  } finally {
+    setBtnLoading('btn-jpeg',false,'🖼 Save as JPEG');
+  }
+}
+
+// ════════════════════════════════════════
+//  RESTART
+// ════════════════════════════════════════
+function restartActivity(){
+  correctCount=0; queueIndex=0; answers=[]; groupNames=[];
+  document.getElementById('progress-bar-wrap').style.display='none';
+  showScreen('screen-names');
+}
+
+// ════════════════════════════════════════
+//  UTIL
+// ════════════════════════════════════════
+function esc(s){
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// activity is ready — no setup needed
+</script>
+</body>
+</html>
